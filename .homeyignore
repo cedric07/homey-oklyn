@@ -1,0 +1,3 @@
+# Keep Homey deploy package lean
+test/
+.github/

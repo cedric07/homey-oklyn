@@ -1,0 +1,6 @@
+{
+  "rules": {
+    "mocha/no-top-level-hooks": "off",
+    "max-classes-per-file": "off"
+  }
+}

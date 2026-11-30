@@ -1,0 +1,50 @@
+name: Publish to Homey App Store
+
+# Push a tag vX.Y.Z (matching app.json) to publish that version.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homey-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches app version
+        run: |
+          APP_VERSION=$(jq -r .version app.json)
+          if [ "v$APP_VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match app.json version v$APP_VERSION"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+      - name: Validate Homey app
+        uses: athombv/github-action-homey-app-validate@v1
+        with:
+          level: publish
+
+      - name: Publish
+        id: publish
+        uses: athombv/github-action-homey-app-publish@v1
+        with:
+          personal_access_token: ${{ secrets.HOMEY_PAT }}
+
+      - name: Summary
+        run: echo "Build ${GITHUB_REF_NAME} uploaded → ${{ steps.publish.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
